@@ -16,6 +16,21 @@ Two networking modes are supported:
 - **Classic** (default) — `netsh portproxy` forwards Windows:22 → WSL:22. Works everywhere, but the WSL IP changes on every Windows reboot, so the portproxy needs to be recreated (just re-run `setup.ps1`).
 - **Mirrored** (`-Mirrored`) — ⭐ **recommended.** WSL shares the Windows IP stack (`networkingMode=mirrored` in `.wslconfig`). No portproxy needed, immune to WSL IP changes. Requires Windows 11 + a recent WSL 2.
 
+## Connection flow
+
+The setup configures one of two paths from a LAN client to the SSH service inside WSL:
+
+```mermaid
+flowchart LR
+  Client["💻 LAN client"] --> Windows["🪟 Windows host"]
+  Windows --> Classic["🔀 Classic portproxy"]
+  Windows --> Mirrored["🌐 Mirrored networking"]
+  Classic --> WSL["🐧 WSL sshd"]
+  Mirrored --> WSL
+```
+
+Classic mode forwards the selected Windows port to the current WSL address. Mirrored mode shares the Windows network stack and avoids that forwarding rule.
+
 ## Requirements
 
 - Windows 10/11 with WSL 2 and at least one Linux distro installed (`wsl --install -d Ubuntu`).
