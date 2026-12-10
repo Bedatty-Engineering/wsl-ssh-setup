@@ -25,3 +25,8 @@ Keep the README task-oriented: requirements, safe install/uninstall steps, conne
 - Review Bash scripts for shell syntax and safe quoting.
 - Check README commands against script parameters and existing behavior.
 - Run only non-destructive static checks unless the user explicitly requests a live setup.
+
+## README footer
+
+- End the repository README with the shared Bedatty Engineering footer from [the organization README](https://github.com/Bedatty-Engineering/.github/blob/main/README.md). Keep it identical across repositories.
+- Do not add a separate `Credits` section just to repeat Bedatty Engineering ownership or maintainer attribution. Keep license and copyright notices in their own section.
