@@ -1,0 +1,58 @@
+name: Release
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Preview the next tag without publishing
+        required: false
+        type: boolean
+        default: true
+      release_tag:
+        description: Existing stable tag to resume after a failed publication
+        required: false
+        type: string
+        default: ""
+  release:
+    types: [published]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.event.release.tag_name || github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    if: github.event_name != 'release' && github.ref == 'refs/heads/main'
+    uses: Bedatty-Engineering/modules-hub/.github/workflows/utility-release.yml@tier-1
+    with:
+      package_name: wsl-ssh-setup
+      archive_format: zip
+      package_files: |
+        setup.ps1
+        teardown.ps1
+        lib/setup-windows.ps1
+        lib/setup-wsl.sh
+        lib/teardown-windows.ps1
+        lib/teardown-wsl.sh
+        LICENSE
+        README.md
+      dry_run: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run || false }}
+      release_tag: ${{ github.event_name == 'workflow_dispatch' && inputs.release_tag || '' }}
+    secrets:
+      repository_operator: ${{ secrets.REPOSITORY_OPERATOR }}
+
+  changelog:
+    if: github.event_name == 'release' && github.event.release.prerelease == false
+    uses: Bedatty-Engineering/modules-hub/.github/workflows/update-changelog.yml@tier-1
+    with:
+      release_tag: ${{ github.event.release.tag_name }}
+      release_url: ${{ github.event.release.html_url }}
+      release_date: ${{ github.event.release.published_at }}
+      release_body: ${{ github.event.release.body }}
+    secrets:
+      REPOSITORY_OPERATOR: ${{ secrets.REPOSITORY_OPERATOR }}

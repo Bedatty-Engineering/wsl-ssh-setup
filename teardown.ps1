@@ -76,8 +76,19 @@ function Resolve-WslTarget {
 
 function Invoke-WslTeardown($distro, $user) {
     Write-Host "==> Running teardown-wsl.sh inside WSL (sudo may prompt for your WSL password)" -ForegroundColor Cyan
-    $url = "$RepoRawBase/lib/teardown-wsl.sh"
-    wsl -d $distro -u $user -e bash -c "set -e; tmp=`$(mktemp); curl -fsSL '$url' -o `"`$tmp`"; bash `"`$tmp`"; rm -f `"`$tmp`""
+    $localScript = Join-Path $PSScriptRoot "lib\teardown-wsl.sh"
+    if (Test-Path -LiteralPath $localScript) {
+        $linuxScript = (wsl -d $distro -u $user -e wslpath -a $localScript | Out-String).Trim()
+        if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace($linuxScript)) {
+            Write-Error "Could not resolve the packaged WSL teardown script path."
+            return
+        }
+        wsl -d $distro -u $user -e bash $linuxScript
+    } else {
+        # Backward-compatible bootstrap path for users who run teardown.ps1 directly.
+        $url = "$RepoRawBase/lib/teardown-wsl.sh"
+        wsl -d $distro -u $user -e bash -c "set -e; tmp=`$(mktemp); curl -fsSL '$url' -o `"`$tmp`"; bash `"`$tmp`"; rm -f `"`$tmp`""
+    }
     if ($LASTEXITCODE -ne 0) {
         Write-Warning "WSL teardown returned non-zero. Continuing with Windows-side cleanup."
     }

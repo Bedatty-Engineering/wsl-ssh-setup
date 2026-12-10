@@ -56,30 +56,42 @@ Placeholders used throughout this README:
 
 Run in a **regular Windows PowerShell window — NOT as Administrator**. The script self-elevates only the Windows-side commands (portproxy + firewall) via a UAC prompt. This guarantees WSL is invoked under your real user session, targeting the correct distro/user. Running elevated with a different admin account (a common case when UAC asks for credentials) would point `wsl.exe` at the wrong user's WSL instance.
 
-**Classic mode:**
+Download and extract a published package first. Set `$version` to `latest` for the newest stable release, or to an exact tag such as `v1.0.0` to pin a version:
+
 ```powershell
 Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass -Force
-$p = "$env:TEMP\setup.ps1"
-irm https://raw.githubusercontent.com/Bedatty-Engineering/wsl-ssh-setup/main/setup.ps1 -OutFile $p
-& $p
+$version = "latest" # or "v1.0.0"
+$uri = if ($version -eq "latest") {
+    "https://github.com/Bedatty-Engineering/wsl-ssh-setup/releases/latest/download/wsl-ssh-setup.zip"
+} else {
+    "https://github.com/Bedatty-Engineering/wsl-ssh-setup/releases/download/$version/wsl-ssh-setup.zip"
+}
+$package = Join-Path $env:TEMP "wsl-ssh-setup-$version"
+$archive = "$package.zip"
+New-Item -ItemType Directory -Path $package -Force | Out-Null
+Invoke-WebRequest -Uri $uri -OutFile $archive
+Expand-Archive -Path $archive -DestinationPath $package -Force
+$setup = Join-Path $package "setup.ps1"
+```
+
+**Classic mode:**
+```powershell
+& $setup
 ```
 
 **Mirrored mode (⭐ recommended — immune to WSL IP changes):**
 ```powershell
-Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass -Force
-$p = "$env:TEMP\setup.ps1"
-irm https://raw.githubusercontent.com/Bedatty-Engineering/wsl-ssh-setup/main/setup.ps1 -OutFile $p
-& $p -Mirrored
+& $setup -Mirrored
 ```
 
 > `Set-ExecutionPolicy -Scope Process` loosens the policy only for the current PowerShell window (nothing persists). This works regardless of your machine/user policy and avoids needing `Unblock-File`. Close the window and the policy reverts automatically.
 
 Options:
 ```powershell
-& "$env:TEMP\setup.ps1" -ListenPort 2222                       # non-default Windows port
-& "$env:TEMP\setup.ps1" -Mirrored -ConnectPort 2222
-& "$env:TEMP\setup.ps1" -WslDistro Ubuntu -WslUser alice       # target a specific WSL distro/user
-& "$env:TEMP\setup.ps1" -Yes                                   # skip the confirmation prompt
+& $setup -ListenPort 2222                       # non-default Windows port
+& $setup -Mirrored -ConnectPort 2222
+& $setup -WslDistro Ubuntu -WslUser alice       # target a specific WSL distro/user
+& $setup -Yes                                   # skip the confirmation prompt
 ```
 
 Before installing, the script shows which WSL distro and user it will target and asks for confirmation. Pass both `-WslDistro` and `-WslUser` (or `-Yes`) to make it fully non-interactive.
@@ -94,10 +106,12 @@ Removes sshd from WSL, the portproxy, the firewall rule, and `networkingMode=mir
 
 ```powershell
 Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass -Force
-$p = "$env:TEMP\teardown.ps1"
-irm https://raw.githubusercontent.com/Bedatty-Engineering/wsl-ssh-setup/main/teardown.ps1 -OutFile $p
-& $p -DisableMirrored
+# Reuse the extracted package from the install steps, or download it as above.
+$teardown = Join-Path $package "teardown.ps1"
+& $teardown -DisableMirrored
 ```
+
+The release archive includes the WSL helper scripts, so setup and teardown use the exact files from the selected version. Running a standalone `setup.ps1` or `teardown.ps1` without the `lib/` directory keeps the legacy behavior of downloading helpers from the repository's `main` branch.
 
 ## Connect from another machine
 

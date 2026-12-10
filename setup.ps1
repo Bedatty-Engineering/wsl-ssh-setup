@@ -135,8 +135,19 @@ function Set-MirroredMode {
 
 function Invoke-WslSetup($distro, $user) {
     Write-Host "==> Running setup-wsl.sh inside WSL ($distro / $user) - sudo may prompt for password" -ForegroundColor Cyan
-    $url = "$RepoRawBase/lib/setup-wsl.sh"
-    wsl -d $distro -u $user -e bash -c "set -e; tmp=`$(mktemp); curl -fsSL '$url' -o `"`$tmp`"; bash `"`$tmp`"; rm -f `"`$tmp`""
+    $localScript = Join-Path $PSScriptRoot "lib\setup-wsl.sh"
+    if (Test-Path -LiteralPath $localScript) {
+        $linuxScript = (wsl -d $distro -u $user -e wslpath -a $localScript | Out-String).Trim()
+        if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace($linuxScript)) {
+            Write-Error "Could not resolve the packaged WSL setup script path."
+            exit 1
+        }
+        wsl -d $distro -u $user -e bash $linuxScript
+    } else {
+        # Backward-compatible bootstrap path for users who run setup.ps1 directly.
+        $url = "$RepoRawBase/lib/setup-wsl.sh"
+        wsl -d $distro -u $user -e bash -c "set -e; tmp=`$(mktemp); curl -fsSL '$url' -o `"`$tmp`"; bash `"`$tmp`"; rm -f `"`$tmp`""
+    }
     if ($LASTEXITCODE -ne 0) { Write-Error "WSL setup failed (exit $LASTEXITCODE)."; exit 1 }
 }
 
