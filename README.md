@@ -1,8 +1,15 @@
-# SSH to WSL over the local network
+<table><tr>
+<td><img src="https://github.com/Bedatty-Engineering.png" alt="Bedatty Engineering" width="72" /></td>
+<td><h1>wsl-ssh-setup</h1></td>
+</tr></table>
 
-Sets up SSH access from another machine on the local network to a WSL (Ubuntu)
-instance running on a Windows host. Runs on Windows via a single PowerShell
-command — it drives the WSL side too through `wsl -e bash -c`.
+[![PowerShell](https://img.shields.io/badge/PowerShell-5.1%2B-5391FE?logo=powershell&logoColor=white)](https://learn.microsoft.com/powershell/)
+[![WSL](https://img.shields.io/badge/WSL-2-4D4D4D?logo=linux&logoColor=white)](https://learn.microsoft.com/windows/wsl/)
+[![License](https://img.shields.io/badge/license-MIT-2ea44f)](./LICENSE)
+
+Configure SSH access from another machine on the local network to a WSL
+(Ubuntu) instance running on a Windows host. The PowerShell entrypoint also
+configures the WSL side through `wsl -e bash -c`.
 
 ```
 ┌──────────────┐      ┌──────────────────────┐       ┌────────────┐
