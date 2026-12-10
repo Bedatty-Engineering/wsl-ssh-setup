@@ -41,6 +41,6 @@ jobs:
       routine: ${{ github.event_name == 'push' && 'labels-sync' || inputs.routine || 'all' }}
       dry_run: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run || false }}
       is_schedule: ${{ github.event_name == 'schedule' }}
-      repository_description: "PowerShell and WSL scripts for configuring secure SSH access to a WSL instance from the local network."
+      repository_description: "PowerShell one-liner: SSH into WSL from your LAN (classic portproxy or WSL mirrored networking)."
     secrets:
       REPOSITORY_OPERATOR: ${{ secrets.REPOSITORY_OPERATOR }}
